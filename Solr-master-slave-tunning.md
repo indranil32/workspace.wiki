@@ -166,8 +166,8 @@ java -cp /usr/share/elasticsearch/lib/lucene-core-4.10.4.jar -ea:org.apache.luce
 java -cp .\lucene-core-4.3.0.jar org.apache.jar org.apache.lucene.index.CheckIndex lucene_indexdir
 
 
-### SOLR INFO
-index - > merge <- segements -> documents -> fields -> terms -> string
+### BASIC SOLR INFO
+index - > is formed by merging <- segements -> contains <-documents -> contains <- fields -> contains <-terms -> tokens
 Field - normalization factor - score / hit on that field
 		|- term vector - [text:term frequency]
 		
@@ -193,7 +193,7 @@ requestHandler --> preferLocalShards
 
 Check cache metrics from solr admin UI
 
-disable auto-optimization/programatic optimization
+disable auto-optimization/programmatic optimization
 
 When indexing, memory usage will grow with the number of documents indexed until a commit is performed. 
 A commit (including a soft commit) will free up almost all heap memory. 
