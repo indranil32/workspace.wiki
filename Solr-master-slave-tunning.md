@@ -1,20 +1,20 @@
 # SOLR SLAVES optimization
---> reduce ramBufferSizeMB, maxBufferedDocs and mergeFactor in IndexerConfig to do frequent flush to disk to reduce heap memory usage
---> in slaves memory should be dedicated to query/filter/docs cache rather than indexerconfig
---> load index outside of heap using the JVM -XX:MaxDirectMemorySize
---> minimum GC pause for better throughput
---> both CMS and G1 works well if tuned properly.
---> for facets, docValues can have a positive impact on both performance and memory usage for sorting
---> check ETAG generation logic (SolrDispatchFilter --> doFilter --> HttpSolrCall --> call --> HttpCacheHeaderUtil --> doCacheHeaderValidation --> calcEtag --> calcEtag)
---> add CDN specific response headers for better browser/cdn caching
---> disable anykind of document update/Delete policy as it will change the index version of slaves and it will not be in sync with master
---> review doc deletion policy in slave and repeater
---> have bigger cache TTL in CDN configuration for better cache handling
---> add all possible request query parameters for request caching in CDN
---> increase polling interval gap to reduce the number of times slave replicates
---> making solr index readonly after replication, disable all other autocommits apart from replication
---> do request parameter validation, asking for millions of rows with e.g. rows=9999999 in combination with high query rate is a known combination that can also cause lots of full GC problems on moderate size indexes  (https://github.com/cominvent/request-sanitizer-component)
---> configure better stopwords
+* reduce ramBufferSizeMB, maxBufferedDocs and mergeFactor in IndexerConfig to do frequent flush to disk to reduce heap memory usage
+* in slaves memory should be dedicated to query/filter/docs cache rather than indexerconfig
+* load index outside of heap using the JVM -XX:MaxDirectMemorySize
+* minimum GC pause for better throughput
+* both CMS and G1 works well if tuned properly.
+* for facets, docValues can have a positive impact on both performance and memory usage for sorting
+* check ETAG generation logic (SolrDispatchFilter --> doFilter --> HttpSolrCall --> call --> HttpCacheHeaderUtil --> doCacheHeaderValidation --> calcEtag --> calcEtag)
+* add CDN specific response headers for better browser/cdn caching
+* disable anykind of document update/Delete policy as it will change the index version of slaves and it will not be in sync with master
+* review doc deletion policy in slave and repeater
+* have bigger cache TTL in CDN configuration for better cache handling
+* add all possible request query parameters for request caching in CDN
+* increase polling interval gap to reduce the number of times slave replicates
+* making solr index readonly after replication, disable all other autocommits apart from replication
+* do request parameter validation, asking for millions of rows with e.g. rows=9999999 in combination with high query rate is a known combination that can also cause lots of full GC problems on moderate size indexes  (https://github.com/cominvent/request-sanitizer-component)
+* configure better stopwords
 		
 ### Note 
 
@@ -39,20 +39,20 @@ Please note: TTL for caching on Akamai and at browser (downstream) may be differ
 # Upgrade solr 5.x to solr to 6.X 
 (review https://lucene.apache.org/solr/guide/6_6/major-changes-from-solr-5-to-solr-6.html)
 
---> for bug SOLR-8793
---> for bug LUCENE-6970 
---> recover from corrupt index
-    --> java -cp .\lucene-core-4.3.0.jar org.apache.jar org.apache.lucene.index.CheckIndex lucene_indexdir -fix
-    --> recover from index lock
-	--> Unload and reload solr core (may solve lock issue)
+* for bug SOLR-8793
+* for bug LUCENE-6970 
+* recover from corrupt index
+    ** java -cp .\lucene-core-4.3.0.jar org.apache.jar org.apache.lucene.index.CheckIndex lucene_indexdir -fix
+    ** recover from index lock
+	** Unload and reload solr core (may solve lock issue)
 		curl "http://localhost:8983/solr/admin/cores?action=UNLOAD&core=talks"
 		curl "http://localhost:8983/solr/admin/cores?action=CREATE&name=talks&instanceDir=installationDir>/bin/conf/cores/<collectionName>/""
 			
 # Use Optimization API rarely for larger indexes
 (optimize master index after completing indexing and before replicating (optimize repeater and slave index once a day in off hours if possible)
 
---> this will reduce the number of files(segment files) to be replicated
---> expose solr optimization to scheduler
+* this will reduce the number of files(segment files) to be replicated
+* expose solr optimization to scheduler
 
 # JVM tuning
 (considering not more than 2 cores and index size not more than 10 GB per core)
@@ -62,23 +62,23 @@ Please note: TTL for caching on Akamai and at browser (downstream) may be differ
 
 # Changes solrconfig.xml 
 ## INDEXER optimization 
-	--> Use <directoryFactory name="DirectoryFactory" class="solr.MMapDirectoryFactory"/> with -XX:MaxDirectMemorySize=10240m and less -Xmx6144m (this will load index outside of heap)
+	* Use <directoryFactory name="DirectoryFactory" class="solr.MMapDirectoryFactory"/> with -XX:MaxDirectMemorySize=10240m and less -Xmx6144m (this will load index outside of heap)
 	Check : -
                 [itops@host-01 127 ~]$ ulimit -v
 		unlimited
 		[itops@host-01 0 ~]$ ulimit -m
 		unlimited
 
-	--> increase ramBufferSizeMB, maxBufferedDocs, maxMergedSegmentMB and mergeFactor to reduce disk IO and will hold more docs in memory after each commit rather than flushing to disk
+	* increase ramBufferSizeMB, maxBufferedDocs, maxMergedSegmentMB and mergeFactor to reduce disk IO and will hold more docs in memory after each commit rather than flushing to disk
 		
 	Note : Sample indexing config, use the new TieredMergePolicy with settings for maxMergeAtOnce from 29-40 and segmentsPerTier from 39-40, and a maxMergedSegmentMB of 20,000 (20GB). Also vary the ramBufferSizeMB from 320-1526". Use Native lock as OS will delete the write.lock if jvm crashes , which is an added advantage over simple locktype, info : maxMergedSegmentMB - default is 5GB	
 
 # Review all fields definitions on solr.xml for all cores to reduce indexed/stored/duplicate#/unnecessary fields
---> Remove duplicate fields
---> Revisit fields from their usability point of view.
---> Does all these fields need to be indexed?
---> use dynamic schema
---> Set omitNorms/omitTf to false for fields which is not used for searching and hence doesn't require boosting
+* Remove duplicate fields
+* Revisit fields from their usability point of view.
+* Does all these fields need to be indexed?
+* use dynamic schema
+* Set omitNorms/omitTf to false for fields which is not used for searching and hence doesn't require boosting
 
 # Notes:
 
@@ -189,4 +189,3 @@ disable auto-optimization/programmatic optimization
 When indexing, memory usage will grow with the number of documents indexed until a commit is performed. 
 A commit (including a soft commit) will free up almost all heap memory. 
 To avoid very large heaps and associated garbage collection pauses during indexing, perform a manual (soft) commit periodically, or consider enabling autoCommit (or autoSoftCommit) in solrconfig.xml.
-
