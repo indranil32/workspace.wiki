@@ -42,9 +42,9 @@ Please note: TTL for caching on Akamai and at browser (downstream) may be differ
 * for bug SOLR-8793
 * for bug LUCENE-6970 
 * recover from corrupt index
-    ** java -cp .\lucene-core-4.3.0.jar org.apache.jar org.apache.lucene.index.CheckIndex lucene_indexdir -fix
-    ** recover from index lock
-	** Unload and reload solr core (may solve lock issue)
+    * * java -cp .\lucene-core-4.3.0.jar org.apache.jar org.apache.lucene.index.CheckIndex lucene_indexdir -fix
+    * * recover from index lock
+	* * * Unload and reload solr core (may solve lock issue)
 		curl "http://localhost:8983/solr/admin/cores?action=UNLOAD&core=talks"
 		curl "http://localhost:8983/solr/admin/cores?action=CREATE&name=talks&instanceDir=installationDir>/bin/conf/cores/<collectionName>/""
 			
@@ -62,16 +62,17 @@ Please note: TTL for caching on Akamai and at browser (downstream) may be differ
 
 # Changes solrconfig.xml 
 ## INDEXER optimization 
-	* Use <directoryFactory name="DirectoryFactory" class="solr.MMapDirectoryFactory"/> with -XX:MaxDirectMemorySize=10240m and less -Xmx6144m (this will load index outside of heap)
-	Check : -
+* Use <directoryFactory name="DirectoryFactory" class="solr.MMapDirectoryFactory"/> with -XX:MaxDirectMemorySize=10240m and less -Xmx6144m (this will load index outside of heap)
+Check : -
                 [itops@host-01 127 ~]$ ulimit -v
 		unlimited
 		[itops@host-01 0 ~]$ ulimit -m
 		unlimited
 
-	* increase ramBufferSizeMB, maxBufferedDocs, maxMergedSegmentMB and mergeFactor to reduce disk IO and will hold more docs in memory after each commit rather than flushing to disk
+* increase ramBufferSizeMB, maxBufferedDocs, maxMergedSegmentMB and mergeFactor to reduce disk IO and will hold more docs in memory after each commit rather than flushing to disk
 		
-	Note : Sample indexing config, use the new TieredMergePolicy with settings for maxMergeAtOnce from 29-40 and segmentsPerTier from 39-40, and a maxMergedSegmentMB of 20,000 (20GB). Also vary the ramBufferSizeMB from 320-1526". Use Native lock as OS will delete the write.lock if jvm crashes , which is an added advantage over simple locktype, info : maxMergedSegmentMB - default is 5GB	
+### Note 
+Sample indexing config, use the new TieredMergePolicy with settings for maxMergeAtOnce from 29-40 and segmentsPerTier from 39-40, and a maxMergedSegmentMB of 20,000 (20GB). Also vary the ramBufferSizeMB from 320-1526". Use Native lock as OS will delete the write.lock if jvm crashes , which is an added advantage over simple locktype, info : maxMergedSegmentMB - default is 5GB	
 
 # Review all fields definitions on solr.xml for all cores to reduce indexed/stored/duplicate#/unnecessary fields
 * Remove duplicate fields
