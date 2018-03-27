@@ -43,7 +43,8 @@
 Please note: TTL for caching on Akamai and at browser (downstream) may be differently set if provisioned accordingly on the Akamai configuration.
 
 # Upgrade solr 5.x to solr to 6.X 
-(review https://lucene.apache.org/solr/guide/6_6/major-changes-from-solr-5-to-solr-6.html):-
+(review https://lucene.apache.org/solr/guide/6_6/major-changes-from-solr-5-to-solr-6.html)
+
 	--> for bug SOLR-8793
 	--> for bug LUCENE-6970 
 	--> recover from corrupt index
