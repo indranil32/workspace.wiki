@@ -57,16 +57,18 @@ Please note: TTL for caching on Akamai and at browser (downstream) may be differ
 			
 # Use Optimization API rarely for larger indexes
 (optimize master index after completing indexing and before replicating (optimize repeater and slave index once a day in off hours if possible)
+
 	--> this will reduce the number of files(segment files) to be replicated
 	--> expose solr optimization to scheduler
 
-# JVM tuning :-
+# JVM tuning
 (considering not more than 2 cores and index size not more than 10 GB per core)
+
 (MaxGCPauseMillis should be bigger for indexing master(1000) and smaller for slaves(100))
 	-Xms512m -Xmx4096m -XX:+UseLargePages -XX:LargePageSizeInBytes=2m -XX:MaxDirectMemorySize=20480m -XX:+AggressiveOpts -XX:+UseFastAccessorMethods -XX:+UseBiasedLocking -XX:+UseCompressedOops -XX:+UseStringDeduplication -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem -XX:+HeapDumpOnOutOfMemoryError -XX:+PrintGCTimeStamps -XX:+PrintGCDateStamps -XX:+PrintGCDetails -XX:+PrintTenuringDistribution -XX:+PrintAdaptiveSizePolicy -XX:+PrintGCApplicationStoppedTime -XX:+PrintReferenceGC -Xloggc:../logs/solr_gc.log -XX:+UseG1GC -XX:MaxGCPauseMillis=1000 -XX:MaxHeapFreeRatio=45 -XX:InitiatingHeapOccupancyPercent=45
 
 # Changes solrconfig.xml 
-	## INDEXER optimization : 
+	## INDEXER optimization 
 		--> Use <directoryFactory name="DirectoryFactory" class="solr.MMapDirectoryFactory"/> with -XX:MaxDirectMemorySize=10240m and less -Xmx6144m (this will load index outside of heap)
 		Check : -
                 [itops@host-01 127 ~]$ ulimit -v
@@ -85,62 +87,6 @@ Please note: TTL for caching on Akamai and at browser (downstream) may be differ
 	--> Does all these fields need to be indexed?
 	--> use dynamic schema
         --> Set omitNorms/omitTf to false for fields which is not used for searching and hence doesn't require boosting
-
-
-SOLR INFO
-=========
-
-index - > merge <- segements -> documents -> fields -> terms -> string
-Field - normalization factor - score / hit on that field
-		|- term vector - [text:term frequency]
-		
-term - [fieldname:value]
-		|- stored(literal)/indexed(inverted)
-		|- term dictionary - all terms / count of docs containing the term/ term frequency/ proximity data
-		|- term frequency - count of docs containing the term/ frequency of term in a single doc if omitTf=false
-		|- term proximity - position of the term in a doc
-
-compound files - use when OS runs out of file handles
-
-storedField should be marked as compressed fields too with enabling lazy field loading
-
-reduce unnecessary indexed field
-
-FastLRUCache - for query/fliter caching
-filterCache - cache of unordered docs
-documentCache-for stored fields
-queryResultcache - cache for ordered docs
-fieldValuecache - 
-
-requestHandler --> preferLocalShards
-
-Check cache metrics from solr admin UI
-
-disable auto-optimization/programatic optimization
-
-When indexing, memory usage will grow with the number of documents indexed until a commit is performed. 
-A commit (including a soft commit) will free up almost all heap memory. 
-To avoid very large heaps and associated garbage collection pauses during indexing, perform a manual (soft) commit periodically, or consider enabling autoCommit (or autoSoftCommit) in solrconfig.xml.
-
-
-
-Wish list
-=========
-// TODO <optimization >
-SEARCH optimization: 
-Increase pageSize(test with 200, 500 and 1000) in delta-fetcher while fetching to reduce network calls
-	--> this should decrease the overall amount of fetch
-	--> low priority if kafka is used
-Disable restapi in indexer master and repeater, if not used
-	--> remove from pom.xml
-	--> remove from solrconfig.xml for restapi request handler	
-	
-	
-
-Check logic for FetchTimeWindowDurationMs
-Check DocExpirationUpdateProcessorFactory in slaves for doc deletion policy tuning
-
-
 
 
 
@@ -219,4 +165,37 @@ Last-Modified:<last time the solr index was opened for writing>
 java -cp /usr/share/elasticsearch/lib/lucene-core-4.10.4.jar -ea:org.apache.lucene... org.apache.lucene.index.CheckIndex $datadir/nodes/0/indices/$index/$shard/index/
 java -cp .\lucene-core-4.3.0.jar org.apache.jar org.apache.lucene.index.CheckIndex lucene_indexdir
 
+
+### SOLR INFO
+index - > merge <- segements -> documents -> fields -> terms -> string
+Field - normalization factor - score / hit on that field
+		|- term vector - [text:term frequency]
+		
+term - [fieldname:value]
+		|- stored(literal)/indexed(inverted)
+		|- term dictionary - all terms / count of docs containing the term/ term frequency/ proximity data
+		|- term frequency - count of docs containing the term/ frequency of term in a single doc if omitTf=false
+		|- term proximity - position of the term in a doc
+
+compound files - use when OS runs out of file handles
+
+storedField should be marked as compressed fields too with enabling lazy field loading
+
+reduce unnecessary indexed field
+
+FastLRUCache - for query/fliter caching
+filterCache - cache of unordered docs
+documentCache-for stored fields
+queryResultcache - cache for ordered docs
+fieldValuecache - 
+
+requestHandler --> preferLocalShards
+
+Check cache metrics from solr admin UI
+
+disable auto-optimization/programatic optimization
+
+When indexing, memory usage will grow with the number of documents indexed until a commit is performed. 
+A commit (including a soft commit) will free up almost all heap memory. 
+To avoid very large heaps and associated garbage collection pauses during indexing, perform a manual (soft) commit periodically, or consider enabling autoCommit (or autoSoftCommit) in solrconfig.xml.
 
