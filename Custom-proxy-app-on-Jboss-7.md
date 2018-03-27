@@ -29,7 +29,7 @@ We used domain mode and hence I will be taking about the domain.xml. Is equally 
 1. Remove all unnecessary modules you are not using.
     e.g. We had not use of Mail, JDBC Datasource etc. modules, so we removed them from the xml.
 2. Familiarize yourself with the configuration XML schema.
-    e.g. Start here Jboss configuration schema. This will be of great help. There are lot of non-default values of different configuration element/attributes which can be of great help in multi-threaded environment.
+    e.g. Start here [Jboss configuration schema](http://www.jboss.org/schema/jbossas/). This will be of great help. There are lot of non-default values of different configuration element/attributes which can be of great help in multi-threaded environment.
 3. Plan your services and libraries upfront. 
     e.g. Say you are using JMS and hence embedded HornetQ. Are you "ok" with the embedded version?
     Note: Are you going to use Spring's JMSTemplate [Its somewhat an anti-pattern]. Decide on JCA defaults etc.
